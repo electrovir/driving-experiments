@@ -9,35 +9,24 @@ import {
     type BodyShape,
     type RigidBody,
 } from './rigid-body.js';
-import {
-    createVector,
-    dotVectors,
-    getVectorLength,
-    projectOnPlane,
-    scaleVector,
-    subtractVectors,
-} from './vector.js';
+import {createVector, dotVectors, scaleVector, subtractVectors} from './vector.js';
 import {carPresets, type BodyBox, type CarPreset} from './vehicle-preset.js';
 import {probeGround, type VehicleWorld} from './vehicle-world.js';
 
 /**
- * Meters of the body's underside that flex like a fender instead of hitting rigidly, so the body
- * rides up over a curb rather than snagging on it.
+ * Meters of the body's underside that fold under like a side skirt instead of hitting rigidly, so a
+ * curb slides beneath the body rather than snagging on it.
  */
 const skirtHeight = 0.15;
 /** Meters between the points along the underside's edges that feel the ground. */
 const skirtSpacing = 0.5;
 /** Upward push, in meters per second squared, for each meter a point is pressed in. */
 const skirtStiffness = 300;
-/** Push against each meter per second a point presses further in. */
-const skirtDamping = 20;
 /**
- * How many times over the damping may stop a point's press in one step. Above one, a hard landing
- * on a corner still bounces the car into a tumble.
+ * Meters per second the push may lift a pressed point out of the ground. Enough to help the car up
+ * a curb, too little to launch it.
  */
-const skirtOvershoot = 3;
-/** Drag along the ground, as a share of the push. */
-const skirtFriction = 0.4;
+const skirtMaxRiseSpeed = 0.5;
 
 function isLowest(box: Readonly<BodyBox>, boxes: ReadonlyArray<Readonly<BodyBox>>) {
     const lowest = Math.min(...boxes.map((other) => other.center.y - other.halfSize.y));
@@ -117,11 +106,10 @@ const skirtPoints = mapObjectValues(carPresets, (preset, tuning) => {
 });
 
 /**
- * Pushes the underside's edges up and back wherever the ground rises into them, like a bumper or
- * fender flexing as it scrapes over a curb. Also returns where each pressed point touches the
- * ground, so the scrape can still throw sparks.
+ * Where the ground rises into the underside's edges, and a gentle push lifting them out. The skirt
+ * mostly folds under, so the push never lifts an edge faster than {@link skirtMaxRiseSpeed}.
  */
-export function getSkirtAcceleration({
+export function getSkirtPush({
     body,
     dtSeconds,
     preset,
@@ -134,8 +122,7 @@ export function getSkirtAcceleration({
     world: Readonly<VehicleWorld>;
     dtSeconds: number;
 }>) {
-    const points = skirtPoints[preset];
-    const pressed = points.flatMap((localPoint) => {
+    const contacts = skirtPoints[preset].flatMap((localPoint) => {
         const point = getWorldPoint({
             body,
             localPoint,
@@ -153,53 +140,40 @@ export function getSkirtAcceleration({
             ? [
                   {
                       depth,
-                      ground,
+                      normal: ground.normal,
                       point,
                   },
               ]
             : [];
     });
-    const pushes = pressed.map(({depth, ground, point}) => {
-        const velocity = getPointVelocity(body, point);
+    const pushes = contacts.map(({depth, normal, point}) => {
         const pressSpeed = -dotVectors({
-            left: velocity,
-            right: ground.normal,
+            left: getPointVelocity(body, point),
+            right: normal,
         });
-        /**
-         * Capped at a few times what stops the press this step, split across every pressed point. A
-         * corner far from the center of mass, like the nose hitting a ramp, takes little push to
-         * move, so the full damping overshoots and launches the car.
-         */
-        const damping = Math.min(
-            skirtDamping * pressSpeed,
-            (skirtOvershoot * pressSpeed) /
-                dtSeconds /
-                pressed.length /
-                getImpulseResistance({
-                    body,
-                    direction: ground.normal,
-                    offset: subtractVectors({
-                        left: point,
-                        right: body.centerOfMass,
+        /** Split across every pressed point, so together they still can't lift faster. */
+        const push = Math.max(
+            0,
+            Math.min(
+                skirtStiffness * depth,
+                (pressSpeed + skirtMaxRiseSpeed) /
+                    dtSeconds /
+                    contacts.length /
+                    getImpulseResistance({
+                        body,
+                        direction: normal,
+                        offset: subtractVectors({
+                            left: point,
+                            right: body.centerOfMass,
+                        }),
+                        shape,
                     }),
-                    shape,
-                }),
+            ),
         );
-        const push = Math.max(0, skirtStiffness * depth + damping);
-        const slide = projectOnPlane({
-            normal: ground.normal,
-            vector: velocity,
-        });
-        const slideSpeed = getVectorLength(slide);
-        /** Never more than stops the slide this step, split across every pressed point. */
-        const drag = Math.min(skirtFriction * push, slideSpeed / dtSeconds / points.length);
 
         return getAccelerationAtPoint({
             body,
-            force: subtractVectors({
-                left: scaleVector(ground.normal, push),
-                right: slideSpeed ? scaleVector(slide, drag / slideSpeed) : slide,
-            }),
+            force: scaleVector(normal, push),
             point,
             shape,
         });
@@ -207,9 +181,9 @@ export function getSkirtAcceleration({
 
     return {
         acceleration: pushes.length ? addAccelerations(...pushes) : noAcceleration,
-        contacts: pressed.map(({ground, point}) => {
+        contacts: contacts.map(({normal, point}) => {
             return {
-                normal: ground.normal,
+                normal,
                 point,
             };
         }),

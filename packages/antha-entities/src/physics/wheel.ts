@@ -55,6 +55,13 @@ const degreesToRadians = Math.PI / 180;
  * bump hard sheds speed, more the harder it hits.
  */
 const bumpStopFriction = 0.5;
+/**
+ * How far a bottomed-out wheel's push leans from the car's up toward the slope it hit. Along the
+ * car's up, a car rolling level onto a speed bump never presses into the push, so the bump only
+ * nudges it up without a jolt. Along the full slope, the bump throws the car as if the tire were
+ * solid.
+ */
+const bumpStopSlopeShare = 0.5;
 
 /** Where {@link forwardFrictionCurve} peaks. */
 const peakGripSlip = 0.201;
@@ -558,7 +565,13 @@ export function stepWheel({
             ? {
                   depth: -contactDistance * up.y,
                   friction: bumpStopFriction,
-                  normal: up,
+                  normal: normalizeVector(
+                      lerpVectors({
+                          from: up,
+                          to: ground.normal,
+                          amount: bumpStopSlopeShare,
+                      }),
+                  ),
                   point: contactPoint,
               }
             : undefined;

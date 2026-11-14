@@ -37,7 +37,7 @@ import {
     type BodyShape,
     type RigidBody,
 } from './rigid-body.js';
-import {getSkirtAcceleration} from './skirt.js';
+import {getSkirtPush} from './skirt.js';
 import {
     addVectors,
     clamp01,
@@ -81,14 +81,16 @@ const yAxis = createVector({
 const maxSubstepSeconds = 0.01;
 /**
  * Fraction of its spin per second a car loses while its body touches something. A real car's body
- * crumples and scrapes as it rolls, which a rigid box tumbling on its corners doesn't.
+ * crumples and scrapes as it rolls, which a rigid box tumbling on its corners doesn't. Kept lower
+ * than a real crumpling car would need, so crashes tumble on for longer and stay fun.
  */
-const crushSpinDamping = 2;
+const crushSpinDamping = 1.5;
 /**
  * Fraction of its sliding speed per second a car loses while its body touches something. Without
- * it, the scraping body turns its slide into more spin and the car keeps rolling over.
+ * it, the scraping body turns its slide into more spin and the car keeps rolling over. Kept lower
+ * than a real crumpling car would need, so crashes slide on for longer and stay fun.
  */
-const crushSlideDamping = 3;
+const crushSlideDamping = 2;
 /** Hits closer together than this count as one, like Randomation's `VehicleDamage`. */
 const hitCooldownSeconds = 0.1;
 const spawnClearance = 0.05;
@@ -715,7 +717,7 @@ export function accelerateVehicle({
                   }),
               ]
             : [];
-    const skirt = getSkirtAcceleration({
+    const skirt = getSkirtPush({
         body: vehicle.body,
         dtSeconds,
         preset: vehicle.preset,
