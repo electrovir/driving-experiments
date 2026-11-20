@@ -33,6 +33,9 @@
             "path": "../shift-garage"
         },
         {
+            "path": "../surfaces"
+        },
+        {
             "path": "../tires-and-gears"
         }
     ]

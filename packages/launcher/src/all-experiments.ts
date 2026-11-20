@@ -5,6 +5,7 @@ import {type DrivingExperiment} from '@evir/driving-core';
 import {flatPlaneExperiment} from '@evir/driving-flat-plane';
 import {garageExperiment} from '@evir/driving-garage';
 import {shiftGarageExperiment} from '@evir/driving-shift-garage';
+import {surfacesExperiment} from '@evir/driving-surfaces';
 import {tiresAndGearsExperiment} from '@evir/driving-tires-and-gears';
 
 export const allExperiments: ReadonlyArray<DrivingExperiment> = [
@@ -14,6 +15,7 @@ export const allExperiments: ReadonlyArray<DrivingExperiment> = [
     garageExperiment,
     shiftGarageExperiment,
     anthaEntitiesExperiment,
+    surfacesExperiment,
 ];
 
 export const allExperimentsByPathId = arrayToObject(allExperiments, (experiment) => {
