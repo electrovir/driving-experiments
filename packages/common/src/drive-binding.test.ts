@@ -1,6 +1,7 @@
+import {type RawInput} from '@antha/input';
 import {assert} from '@augment-vir/assert';
 import {describe, it} from '@augment-vir/test';
-import {DriveBinding, readCarControls} from './drive-binding.js';
+import {DriveBinding, keyboardDeviceKey, readCarControls} from './drive-binding.js';
 
 function createActiveBinding({
     holdMilliseconds = 0,
@@ -73,6 +74,69 @@ describe(readCarControls.name, () => {
                 }),
             }).steer,
             0.5,
+        );
+    });
+    it('eases keyboard steering in over a short hold', () => {
+        function readKeyboardSteer(holdMilliseconds: number) {
+            return readCarControls({
+                [DriveBinding.SteerLeft]: {
+                    ...createActiveBinding({
+                        holdMilliseconds,
+                        value: 1,
+                    }),
+                    rawInputs: [
+                        {
+                            deviceKey: keyboardDeviceKey,
+                        } satisfies Partial<RawInput> as RawInput,
+                    ],
+                },
+            }).steer;
+        }
+
+        assert.deepEquals(
+            [
+                readKeyboardSteer(0),
+                readKeyboardSteer(10_000),
+            ],
+            [
+                -0,
+                -1,
+            ],
+        );
+        assert.isAbove(readKeyboardSteer(50), -1);
+        assert.isBelow(readKeyboardSteer(50), 0);
+    });
+    it('steers a stick, alone or with keys, at once', () => {
+        function readQuickSteer(deviceKeys: ReadonlyArray<RawInput['deviceKey']>) {
+            return readCarControls({
+                [DriveBinding.SteerLeft]: {
+                    ...createActiveBinding({
+                        holdMilliseconds: 10,
+                        value: 1,
+                    }),
+                    rawInputs: deviceKeys.map((deviceKey) => {
+                        return {
+                            deviceKey,
+                        } satisfies Partial<RawInput> as RawInput;
+                    }),
+                },
+            }).steer;
+        }
+
+        assert.deepEquals(
+            [
+                readQuickSteer([
+                    '0',
+                ]),
+                readQuickSteer([
+                    keyboardDeviceKey,
+                    '0',
+                ]),
+            ],
+            [
+                -1,
+                -1,
+            ],
         );
     });
 });

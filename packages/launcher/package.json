@@ -18,6 +18,7 @@
         "@electrovir/color": "^2.0.0",
         "@evir/driving-antha-entities": "*",
         "@evir/driving-arcade-physics": "*",
+        "@evir/driving-city-blocks": "*",
         "@evir/driving-core": "*",
         "@evir/driving-flat-plane": "*",
         "@evir/driving-garage": "*",

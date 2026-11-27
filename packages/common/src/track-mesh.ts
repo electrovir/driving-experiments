@@ -717,6 +717,31 @@ function getRoadPolygons({
             });
         }
 
+        /** The open road's ends within this segment, each with the way out of the road there. */
+        const openEnds = [
+            ...(road.isOpen && index === 0
+                ? [
+                      false,
+                  ]
+                : []),
+            ...(road.isOpen && index === segmentCount - 1
+                ? [
+                      true,
+                  ]
+                : []),
+        ].map((isEnd) => {
+            const {right} = isEnd ? ends.end : ends.start;
+
+            return {
+                isEnd,
+                outward: {
+                    x: isEnd ? -right.z : right.z,
+                    y: 0,
+                    z: isEnd ? right.x : -right.x,
+                },
+            };
+        });
+
         const sides = [
             -1,
             1,
@@ -728,7 +753,7 @@ function getRoadPolygons({
                 z: -side * ends.start.right.z,
             };
 
-            return [
+            const pieces = [
                 clipPolygon(
                     getFlatPolygon({
                         offsetA: edgeLineCenter + (side * edgeLineWidth) / 2,
@@ -737,10 +762,26 @@ function getRoadPolygons({
                         surface: RoadSurfaceLayer.Paint,
                     }),
                     /**
-                     * Runs a line's width into a crossing road to fill the corner where both lines
-                     * meet.
+                     * Judged just past the curb, like the curb itself, so a road that dead-ends
+                     * flush against this road's far curb doesn't cut the line. Runs a line's width
+                     * into a crossing road to fill the corner where both lines meet. Corners 1 and
+                     * 2 are the segment's end, in `getFlatPolygon`'s order.
                      */
-                    (corner) => getOtherRoadDistance(corner) + edgeLineWidth,
+                    (_corner, cornerIndex) => {
+                        return (
+                            getOtherRoadDistance(
+                                getPoint({
+                                    height: 0,
+                                    isEnd: cornerIndex === 1 || cornerIndex === 2,
+                                    offset: side * halfWidth,
+                                }),
+                                {
+                                    direction: toRoad,
+                                    probe: -edgeProbe,
+                                },
+                            ) + edgeLineWidth
+                        );
+                    },
                 ),
                 ...getCurbPolygons({
                     baseHeight: layerHeight.road,
@@ -788,31 +829,53 @@ function getRoadPolygons({
                     },
                 }),
             ];
+
+            /**
+             * Where this road ends inside another road whose curb carries on past this side, the
+             * miters above leave stubs of this road's curb and line standing on that curb, so they
+             * are cut back from the end. Where that curb turns the corner instead, as on a paved
+             * outer corner, the miters fill the corner and stay.
+             */
+            return openEnds
+                .filter(({isEnd, outward}) => {
+                    return (
+                        getOtherRoadDistance(
+                            getPoint({
+                                height: 0,
+                                isEnd,
+                                offset: side * (halfWidth + edgeLineWidth),
+                            }),
+                            {
+                                direction: outward,
+                                probe: -edgeProbe,
+                            },
+                        ) < 0
+                    );
+                })
+                .reduce((trimmed, {isEnd, outward}) => {
+                    const endPoint = getPoint({
+                        height: 0,
+                        isEnd,
+                        offset: 0,
+                    });
+
+                    return trimmed.map((polygon) => {
+                        return clipPolygon(polygon, (corner) => {
+                            return (
+                                (endPoint.x - corner.x) * outward.x +
+                                (endPoint.z - corner.z) * outward.z -
+                                edgeLineWidth
+                            );
+                        });
+                    });
+                }, pieces);
         });
 
         /**
          * Upright faces closing the curbs and sidewalks where an open road stops, shaped like their
          * cross section.
          */
-        const caps = [
-            ...(road.isOpen && index === 0
-                ? [
-                      false,
-                  ]
-                : []),
-            ...(road.isOpen && index === segmentCount - 1
-                ? [
-                      true,
-                  ]
-                : []),
-        ].flatMap((isEnd) => {
-            const {right} = isEnd ? ends.end : ends.start;
-            const outward = {
-                x: isEnd ? -right.z : right.z,
-                y: 0,
-                z: isEnd ? right.x : -right.x,
-            };
-
+        const caps = openEnds.flatMap(({isEnd, outward}) => {
             return [
                 -1,
                 1,

@@ -21,6 +21,9 @@
             "path": "../arcade-physics"
         },
         {
+            "path": "../city-blocks"
+        },
+        {
             "path": "../core"
         },
         {

@@ -10,6 +10,7 @@ import {
 } from '@antha/input';
 import {LocalPlayerPosition} from '@antha/util';
 import {clamp, mapObjectValues} from '@augment-vir/common';
+import {type AnyDuration} from 'date-vir';
 import {type CarControls} from './car-controls.js';
 
 /** The `deviceKey` Antha gives keyboard inputs. */
@@ -174,29 +175,69 @@ const pedalRange = {
     min: 0,
 };
 
-/** Reads player one's driving controls, clamped to {@link CarControls}' ranges. */
+/**
+ * The binding behind `steer`'s direction when only keys are driving it, or `undefined` when a stick
+ * or nothing is.
+ */
+export function getKeyboardSteerBinding({
+    activeBindings,
+    steer,
+}: Readonly<{
+    activeBindings: Readonly<ActiveBindings<DriveBinding>> | undefined;
+    steer: number;
+}>) {
+    const steerBinding =
+        activeBindings?.[steer < 0 ? DriveBinding.SteerLeft : DriveBinding.SteerRight];
+
+    return steerBinding?.rawInputs.length &&
+        steerBinding.rawInputs.every((input) => input.deviceKey === keyboardDeviceKey)
+        ? steerBinding
+        : undefined;
+}
+
+/** How long a steering key must be held to reach full steering. */
+const keyboardSteerRamp = {
+    milliseconds: 150,
+} as const satisfies AnyDuration;
+
+/**
+ * Reads player one's driving controls, clamped to {@link CarControls}' ranges. Steering from keys
+ * alone eases in over a short hold, since a key jumps straight to full steering.
+ */
 export function readCarControls(
     activeBindings: Readonly<ActiveBindings<DriveBinding>> | undefined,
 ): CarControls {
+    const steer = clamp(
+        getAxisValue({
+            negative: getDirectionalInput({
+                activeBindings,
+                bindingName: DriveBinding.SteerLeft,
+            }),
+            positive: getDirectionalInput({
+                activeBindings,
+                bindingName: DriveBinding.SteerRight,
+            }),
+        }),
+        {
+            max: 1,
+            min: -1,
+        },
+    );
+    const keyboardSteerBinding = getKeyboardSteerBinding({
+        activeBindings,
+        steer,
+    });
+
     return {
         brake: clamp(activeBindings?.[DriveBinding.Brake]?.value ?? 0, pedalRange),
         handbrake: clamp(activeBindings?.[DriveBinding.Handbrake]?.value ?? 0, pedalRange),
-        steer: clamp(
-            getAxisValue({
-                negative: getDirectionalInput({
-                    activeBindings,
-                    bindingName: DriveBinding.SteerLeft,
-                }),
-                positive: getDirectionalInput({
-                    activeBindings,
-                    bindingName: DriveBinding.SteerRight,
-                }),
-            }),
-            {
-                max: 1,
-                min: -1,
-            },
-        ),
+        steer: keyboardSteerBinding
+            ? steer *
+              Math.min(
+                  1,
+                  keyboardSteerBinding.holdDuration.milliseconds / keyboardSteerRamp.milliseconds,
+              )
+            : steer,
         throttle: clamp(activeBindings?.[DriveBinding.Throttle]?.value ?? 0, pedalRange),
     };
 }

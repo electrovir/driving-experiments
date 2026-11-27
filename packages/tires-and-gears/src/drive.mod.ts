@@ -3,21 +3,14 @@ import {actOnBinding} from '@antha/input';
 import {LocalPlayerPosition} from '@antha/util';
 import {getEnumValues} from '@augment-vir/common';
 import {
-    DriveBinding,
+    getKeyboardSteerBinding,
     getPhysicsStepSeconds,
-    keyboardDeviceKey,
     readCarControls,
 } from '@evir/driving-common';
-import {convertDuration, type AnyDuration} from 'date-vir';
 import {ShiftDirection, shiftGear, toggleAutomatic, type DrivetrainState} from './drivetrain.js';
 import {GearBinding} from './gear-binding.js';
 import {type TiresAndGearsState} from './tires-and-gears-state.js';
 import {getBodyLean, stepVehicle} from './vehicle.js';
-
-/** How long a steering key must be held to reach full input. */
-const keyboardSteerRamp: AnyDuration = {
-    milliseconds: 500,
-};
 
 const gearActions: Readonly<
     Record<
@@ -57,30 +50,18 @@ export function createDriveMod() {
             const car = state.car;
 
             const controls = readCarControls(activeBindings);
-            const steerBinding =
-                activeBindings?.[
-                    controls.steer < 0 ? DriveBinding.SteerLeft : DriveBinding.SteerRight
-                ];
-            const isKeyboardSteer =
-                !!steerBinding?.rawInputs.length &&
-                steerBinding.rawInputs.every((input) => input.deviceKey === keyboardDeviceKey);
 
             state.carControls = {
                 ...controls,
                 /**
-                 * A key is all or nothing, so holding it eases the steering in. A stick's whole
-                 * throw stands in for a steering wheel's full turn, so small stick movements get
-                 * finer steering.
+                 * A stick's whole throw stands in for a steering wheel's full turn, so small stick
+                 * movements get finer steering.
                  */
-                steer: isKeyboardSteer
-                    ? controls.steer *
-                      Math.min(
-                          1,
-                          steerBinding.holdDuration.milliseconds /
-                              convertDuration(keyboardSteerRamp, {
-                                  milliseconds: true,
-                              }).milliseconds,
-                      )
+                steer: getKeyboardSteerBinding({
+                    activeBindings,
+                    steer: controls.steer,
+                })
+                    ? controls.steer
                     : Math.sign(controls.steer) * controls.steer ** 2,
             };
             state.car = stepVehicle({

@@ -169,12 +169,22 @@ export function renderDial({
     `;
 }
 
-/** The dashboard parking brake light, sized to sit under a dial's unit. */
-export const parkingBrakeLight = svg`
-    <g transform="translate(0 33) scale(0.3)" fill="none" stroke="#ff4030" stroke-width="2.5">
-        <circle r="11"></circle>
-        <path d="M -15 -10 A 16 16 0 0 0 -15 10" stroke-linecap="round"></path>
-        <path d="M 15 -10 A 16 16 0 0 1 15 10" stroke-linecap="round"></path>
-        <text y="5" fill="#ff4030" stroke="none" font-size="14" font-weight="bold" text-anchor="middle">P</text>
-    </g>
-`;
+/**
+ * The dashboard parking brake light, sized to sit under a dial's unit. Unlit, it's a dark grey that
+ * barely shows on the dial's face.
+ */
+export function renderParkingBrakeLight(isLit: boolean) {
+    const color = isLit ? '#ff4030' : '#333333';
+
+    return svg`
+        <g transform="translate(0 33) scale(0.3)" fill="none" stroke=${color} stroke-width="2.5">
+            <circle r="11"></circle>
+            <path d="M -15 -10 A 16 16 0 0 0 -15 10" stroke-linecap="round"></path>
+            <path d="M 15 -10 A 16 16 0 0 1 15 10" stroke-linecap="round"></path>
+            <text y="5" fill=${color} stroke="none" font-size="14" font-weight="bold" text-anchor="middle">P</text>
+        </g>
+    `;
+}
+
+/** The lit {@link renderParkingBrakeLight}. */
+export const parkingBrakeLight = renderParkingBrakeLight(true);

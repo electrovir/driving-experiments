@@ -1,6 +1,7 @@
 import {arrayToObject, extractDuplicates} from '@augment-vir/common';
 import {anthaEntitiesExperiment} from '@evir/driving-antha-entities';
 import {arcadePhysicsExperiment} from '@evir/driving-arcade-physics';
+import {cityBlocksExperiment} from '@evir/driving-city-blocks';
 import {type DrivingExperiment} from '@evir/driving-core';
 import {flatPlaneExperiment} from '@evir/driving-flat-plane';
 import {garageExperiment} from '@evir/driving-garage';
@@ -16,6 +17,7 @@ export const allExperiments: ReadonlyArray<DrivingExperiment> = [
     shiftGarageExperiment,
     anthaEntitiesExperiment,
     surfacesExperiment,
+    cityBlocksExperiment,
 ];
 
 export const allExperimentsByPathId = arrayToObject(allExperiments, (experiment) => {
