@@ -1,5 +1,6 @@
 // cspell:words fxaa
 import {defineAnthaMod} from '@antha/engine';
+import {type PhysicsWorld3d} from '@antha/entity-3d';
 import {type ApplicationOptions} from '@antha/graphics-2d';
 import {
     AmbientLight,
@@ -10,11 +11,10 @@ import {
     type View3DOptions,
 } from '@antha/graphics-3d';
 import {actOnBinding, getDirectionalInputVector} from '@antha/input';
-import {LocalPlayerPosition} from '@antha/util';
 import {getEnumValues} from '@augment-vir/common';
 import {createCameraOrbit, updateCameraOrbit} from '@evir/driving-common/src/camera-orbit.js';
 import {followCar, type ChaseCamera} from '@evir/driving-common/src/chase-camera.js';
-import {DriveBinding} from '@evir/driving-common/src/drive-binding.js';
+import {DriveBinding, playerOnePosition} from '@evir/driving-common/src/drive-binding.js';
 import {getPhysicsStepSeconds} from '@evir/driving-common/src/physics-step.js';
 import {FxaaEffect} from '@pixi/3d/extras';
 import {convertDuration, type AnyDuration} from 'date-vir';
@@ -27,6 +27,7 @@ import {createCityWorld} from './city-world.js';
 import {DepthShadowEffect} from './depth-shadow-effect.js';
 import {getHeading, getLampStrengths} from './effect-rates.js';
 import {createEffects, resetEffectTrails, updateEffects} from './effects.js';
+import {clipCameraToCity} from './physics-entities.js';
 import {
     addVectors,
     getVectorLength,
@@ -282,6 +283,7 @@ type CameraPlacement = {
 type CameraInputs = Readonly<{
     chase: Readonly<ChaseCamera>;
     orbit: Readonly<Scene['orbit']>;
+    physicsWorld: Readonly<PhysicsWorld3d>;
     vehicleView: Readonly<VehicleView>;
 }>;
 
@@ -290,6 +292,7 @@ function placeChaseCamera({
     distance,
     height,
     orbit,
+    physicsWorld,
     vehicleView,
 }: CameraInputs &
     Readonly<{
@@ -312,7 +315,11 @@ function placeChaseCamera({
     };
 
     return {
-        position: rawCamera,
+        position: clipCameraToCity({
+            camera: rawCamera,
+            physicsWorld,
+            pivot,
+        }),
         target: {
             x: pivot.x + Math.sin(cameraYaw) * lookAhead,
             y: pivot.y,
@@ -456,10 +463,12 @@ function updateCamera({
 
 function drawFrame({
     dtSeconds,
+    physicsWorld,
     scene,
     vehicleView,
 }: Readonly<{
     scene: Scene;
+    physicsWorld: Readonly<PhysicsWorld3d>;
     vehicleView: VehicleView;
     dtSeconds: number;
 }>) {
@@ -579,6 +588,7 @@ function drawFrame({
     updateCamera({
         chase: carState.chase,
         orbit: scene.orbit,
+        physicsWorld,
         scene,
         timeSeconds: performance.now() / 1000,
         vehicleView,
@@ -624,10 +634,11 @@ export function createCitySceneMod(depthShadow: DepthShadowEffect) {
                 },
             ).seconds;
 
+            const activeBindings = state.activeBindings?.[playerOnePosition];
+
             if (
                 actOnBinding({
-                    activeBinding:
-                        state.activeBindings?.[LocalPlayerPosition.One]?.[CityBinding.CycleCamera],
+                    activeBinding: activeBindings?.[CityBinding.CycleCamera],
                 })
             ) {
                 runtime.scene.cameraView =
@@ -645,7 +656,7 @@ export function createCitySceneMod(depthShadow: DepthShadowEffect) {
             updateCameraOrbit({
                 dtSeconds,
                 lookStick: getDirectionalInputVector({
-                    activeBindings: state.activeBindings?.[LocalPlayerPosition.One],
+                    activeBindings,
                     bindingNames: {
                         down: DriveBinding.LookDown,
                         left: DriveBinding.LookLeft,
@@ -658,9 +669,10 @@ export function createCitySceneMod(depthShadow: DepthShadowEffect) {
             });
 
             /** The drive mod fills this in on its first run, which can come after this mod's. */
-            if (state.vehicleView) {
+            if (state.vehicleView && state.entityStore) {
                 drawFrame({
                     dtSeconds,
+                    physicsWorld: state.entityStore.physicsWorld,
                     scene: runtime.scene,
                     vehicleView: state.vehicleView,
                 });

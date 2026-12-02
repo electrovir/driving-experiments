@@ -437,6 +437,49 @@ export function createCityVehicleWorld(physicsWorld: Readonly<PhysicsWorld3d>): 
     };
 }
 
+/**
+ * Clears the corners of the camera's near plane, so a camera stopped against a wall doesn't show
+ * through it.
+ */
+const cameraClearance = 0.5;
+
+/**
+ * Pulls the camera in along its line from `pivot` to just short of the first building, wall, or
+ * ground it would end up in, so the view isn't blocked by them. A camera with a clear line stays
+ * put.
+ */
+export function clipCameraToCity({
+    camera,
+    physicsWorld,
+    pivot,
+}: Readonly<{
+    camera: Readonly<Vector3>;
+    physicsWorld: Readonly<PhysicsWorld3d>;
+    pivot: Readonly<Vector3>;
+}>) {
+    const translation = subtractVectors({
+        left: camera,
+        right: pivot,
+    });
+    const hit = physicsWorld.castShape({
+        filter: {
+            category: CarEntity.collision.category,
+            mask: CityEntity.collision.category,
+        },
+        position: pivot,
+        shape: {
+            radius: cameraClearance,
+            type: ShapeType.Sphere,
+        },
+        translation,
+    });
+
+    /** A sweep that starts inside a shape stops at once with no normal, and blocks nothing. */
+    return hit && (hit.normal.x || hit.normal.y || hit.normal.z)
+        ? addVectors(pivot, scaleVector(translation, hit.fraction))
+        : createVector(camera);
+}
+
 /** Adds the city and the car to each new entity store. */
 export function createSpawnMod() {
     const spawnedStores = new WeakSet<object>();
