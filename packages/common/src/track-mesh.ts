@@ -1,4 +1,4 @@
-import {createArray, getEnumValues} from '@augment-vir/common';
+import {createArray, getEnumValues, type PartialWithUndefined} from '@augment-vir/common';
 import {Container3D, Geometry3D, Material3D, Mesh3D, PlaneGeometry} from '@pixi/3d';
 import {
     createRoadSurface,
@@ -486,6 +486,9 @@ const curbSlices = 4;
 /** Meters past a curb face to look for what lies beyond it. */
 const edgeProbe = 0.1;
 
+/** Meters for each end of a road. */
+type EndDistances = Record<'end' | 'start', number>;
+
 /** Pieces of one road's surface, curbs, and sidewalks, cut away where other roads cover them. */
 function getRoadPolygons({
     curbHeight,
@@ -508,6 +511,10 @@ function getRoadPolygons({
     const halfWidth = road.width / 2;
     const segmentCount = road.isOpen ? samples.length - 1 : samples.length;
     const sidewalkPieceCount = Math.max(1, Math.round(sidewalkWidth / sidewalkPieceWidth));
+
+    function isOnSidewalk(roadDistance: number) {
+        return roadDistance > 0 && roadDistance < sidewalkWidth;
+    }
 
     /**
      * Meters from a corner, nudged `probe` meters along `direction`, to the nearest other road.
@@ -547,26 +554,47 @@ function getRoadPolygons({
         /** Narrowed copies, since narrowing doesn't reach into the helpers below. */
         const ends = {
             end: {
+                /** The way out of the road past this end, a quarter turn from its right. */
+                outward: {
+                    x: -endRight.z,
+                    y: 0,
+                    z: endRight.x,
+                },
                 right: endRight,
                 sample: end,
             },
             start: {
+                outward: {
+                    x: startRight.z,
+                    y: 0,
+                    z: -startRight.x,
+                },
                 right: startRight,
                 sample: start,
             },
         };
 
+        /**
+         * `pastEnds` moves a point at an open end of the road that many meters further out past it,
+         * for each end.
+         */
         function getPoint({
             isEnd,
             offset,
             height,
-        }: Readonly<{isEnd: boolean; offset: number; height: number}>): Vertex {
-            const {right, sample} = isEnd ? ends.end : ends.start;
+            pastEnds,
+        }: Readonly<
+            {isEnd: boolean; offset: number; height: number} & PartialWithUndefined<{
+                pastEnds: Readonly<EndDistances>;
+            }>
+        >): Vertex {
+            const {outward, right, sample} = isEnd ? ends.end : ends.start;
+            const past = (isEnd ? pastEnds?.end : pastEnds?.start) ?? 0;
 
             return {
-                x: sample.x + right.x * offset,
+                x: sample.x + right.x * offset + outward.x * past,
                 y: height,
-                z: sample.z + right.z * offset,
+                z: sample.z + right.z * offset + outward.z * past,
             };
         }
 
@@ -575,13 +603,18 @@ function getRoadPolygons({
             height,
             offsetA,
             offsetB,
+            pastEnds,
             surface,
-        }: Readonly<{
-            height: number;
-            offsetA: number;
-            offsetB: number;
-            surface: RoadSurfaceLayer;
-        }>) {
+        }: Readonly<
+            {
+                height: number;
+                offsetA: number;
+                offsetB: number;
+                surface: RoadSurfaceLayer;
+            } & PartialWithUndefined<{
+                pastEnds: Readonly<EndDistances>;
+            }>
+        >) {
             /** Pixi culls or, when double sided, darkens faces wound the other way. */
             const near = Math.min(offsetA, offsetB);
             const far = Math.max(offsetA, offsetB);
@@ -592,21 +625,25 @@ function getRoadPolygons({
                         height,
                         isEnd: false,
                         offset: near,
+                        pastEnds,
                     }),
                     getPoint({
                         height,
                         isEnd: true,
                         offset: near,
+                        pastEnds,
                     }),
                     getPoint({
                         height,
                         isEnd: true,
                         offset: far,
+                        pastEnds,
                     }),
                     getPoint({
                         height,
                         isEnd: false,
                         offset: far,
+                        pastEnds,
                     }),
                 ],
                 normal: {
@@ -653,11 +690,14 @@ function getRoadPolygons({
          */
         function getCurbPolygons({
             getSide,
+            pastEnds,
             ...curb
         }: Readonly<
             Parameters<typeof getCurbProfile>[0] & {
                 getSide: (corner: Readonly<Vertex>, overhang: number) => number;
-            }
+            } & PartialWithUndefined<{
+                    pastEnds: Readonly<EndDistances>;
+                }>
         >) {
             const points = getCurbProfile(curb);
 
@@ -690,21 +730,25 @@ function getRoadPolygons({
                             height: foot.height,
                             isEnd: false,
                             offset: foot.offset,
+                            pastEnds,
                         }),
                         getPoint({
                             height: foot.height,
                             isEnd: true,
                             offset: foot.offset,
+                            pastEnds,
                         }),
                         getPoint({
                             height: top.height,
                             isEnd: true,
                             offset: top.offset,
+                            pastEnds,
                         }),
                         getPoint({
                             height: top.height,
                             isEnd: false,
                             offset: top.offset,
+                            pastEnds,
                         }),
                     ],
                     normal: getNormal((foot.angle + top.angle) / 2),
@@ -730,15 +774,9 @@ function getRoadPolygons({
                   ]
                 : []),
         ].map((isEnd) => {
-            const {right} = isEnd ? ends.end : ends.start;
-
             return {
                 isEnd,
-                outward: {
-                    x: isEnd ? -right.z : right.z,
-                    y: 0,
-                    z: isEnd ? right.x : -right.x,
-                },
+                outward: (isEnd ? ends.end : ends.start).outward,
             };
         });
 
@@ -751,6 +789,52 @@ function getRoadPolygons({
                 x: -side * ends.start.right.x,
                 y: 0,
                 z: -side * ends.start.right.z,
+            };
+            function getCornerProbeDistance({
+                isEnd,
+                offset,
+            }: Readonly<{
+                isEnd: boolean;
+                offset: number;
+            }>) {
+                return getOtherRoadDistance(
+                    getPoint({
+                        height: 0,
+                        isEnd,
+                        offset,
+                        pastEnds: {
+                            end: sidewalkWidth / 2,
+                            start: sidewalkWidth / 2,
+                        },
+                    }),
+                );
+            }
+
+            /**
+             * Where this road and a crossing road both stop, as on a city's outer corners, the
+             * square between their sidewalks belongs to neither road. This side's sidewalk and
+             * outer curb run on across it, and so do the crossing road's, so the corner is whole.
+             */
+            function getPastEnd(isEnd: boolean) {
+                const isCorner =
+                    openEnds.some((openEnd) => openEnd.isEnd === isEnd) &&
+                    getCornerProbeDistance({
+                        isEnd,
+                        offset: side * (halfWidth + sidewalkWidth / 2),
+                    }) > sidewalkWidth &&
+                    isOnSidewalk(
+                        getCornerProbeDistance({
+                            isEnd,
+                            offset: side * (halfWidth - sidewalkWidth / 2),
+                        }),
+                    );
+
+                return isCorner ? sidewalkWidth : 0;
+            }
+
+            const pastEnds = {
+                end: getPastEnd(true),
+                start: getPastEnd(false),
             };
 
             const pieces = [
@@ -809,6 +893,7 @@ function getRoadPolygons({
                             height: curbHeight,
                             offsetB:
                                 side * (halfWidth + (sidewalkWidth * piece) / sidewalkPieceCount),
+                            pastEnds,
                             surface: RoadSurfaceLayer.Sidewalk,
                         }),
                         (corner) => getOtherRoadDistance(corner),
@@ -819,6 +904,7 @@ function getRoadPolygons({
                     baseHeight: 0,
                     edgeOffset: side * (halfWidth + sidewalkWidth),
                     facing: side,
+                    pastEnds,
                     getSide(corner) {
                         return (
                             getOtherRoadDistance(corner, {
