@@ -1,0 +1,13 @@
+{
+    "compilerOptions": {
+        "outDir": "../dist-configs/",
+        "rootDir": "./"
+    },
+    "exclude": [
+        "./web-test-runner.config.mjs"
+    ],
+    "extends": "../../../configs/tsconfig.base.json",
+    "include": [
+        "./*.ts"
+    ]
+}

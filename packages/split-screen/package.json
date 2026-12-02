@@ -1,0 +1,54 @@
+{
+    "name": "@evir/driving-split-screen",
+    "version": "0.0.0",
+    "private": true,
+    "license": "(MIT OR CC0-1.0)",
+    "sideEffects": false,
+    "type": "module",
+    "main": "src/index.ts",
+    "module": "src/index.ts",
+    "types": "src/index.ts",
+    "scripts": {
+        "build": "virmator frontend build",
+        "build:desktop": "npm run build && antha-desktop build configs/desktop.config.ts --platform linux",
+        "compile": "virmator compile",
+        "start": "virmator frontend",
+        "test": "virmator test web",
+        "test:coverage": "npm test"
+    },
+    "dependencies": {
+        "@antha/asset": "^0.34.0",
+        "@antha/audio": "^0.34.0",
+        "@antha/engine": "^0.34.0",
+        "@antha/entity-3d": "^0.34.0",
+        "@antha/gamepad-type": "^0.34.0",
+        "@antha/graphics-2d": "^0.34.0",
+        "@antha/graphics-3d": "^0.34.0",
+        "@antha/input": "^0.34.0",
+        "@antha/util": "^0.34.0",
+        "@augment-vir/assert": "^32.7.2",
+        "@augment-vir/common": "^32.7.2",
+        "@evir/driving-common": "*",
+        "@evir/driving-core": "*",
+        "@pixi/3d": "^0.1.0",
+        "date-vir": "^9.4.1",
+        "device-navigation": "^5.0.1",
+        "element-vir": "^27.0.2",
+        "object-shape-tester": "^6.15.3",
+        "pixi.js": "^8.23.0",
+        "vira": "^33.20.0"
+    },
+    "devDependencies": {
+        "@antha/desktop": "^0.34.0",
+        "@augment-vir/test": "^32.7.2",
+        "@web/dev-server-esbuild": "^2.0.1",
+        "@web/test-runner": "^1.0.1",
+        "@web/test-runner-playwright": "^1.0.2",
+        "istanbul-smart-text-reporter": "^1.1.5",
+        "typescript": "^6.0.3",
+        "vite": "^8.3.8"
+    },
+    "engines": {
+        "node": ">=22"
+    }
+}
