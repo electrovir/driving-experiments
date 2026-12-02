@@ -1,7 +1,6 @@
 import {defineAnthaMod} from '@antha/engine';
 import {actOnBinding} from '@antha/input';
-import {LocalPlayerPosition} from '@antha/util';
-import {readCarControls} from '@evir/driving-common/src/drive-binding.js';
+import {playerOnePosition, readCarControls} from '@evir/driving-common/src/drive-binding.js';
 import {getPhysicsStepSeconds} from '@evir/driving-common/src/physics-step.js';
 import {garageSpawn, isInGarage} from './arena-layout.js';
 import {GarageBinding} from './garage-binding.js';
@@ -29,7 +28,7 @@ export function createDriveMod() {
                 return;
             }
 
-            const activeBindings = state.activeBindings?.[LocalPlayerPosition.One];
+            const activeBindings = state.activeBindings?.[playerOnePosition];
             const parkedVehicles = state.garage.parkedVehicles;
 
             function isPressed(binding: GarageBinding) {

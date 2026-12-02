@@ -1,7 +1,7 @@
 import {AnthaEngine, AnthaUi} from '@antha/engine';
 import {createAnthaInputBindingsMod, createAnthaReadRawInputMod} from '@antha/input';
 import {
-    createPlayerOneBindings,
+    createDriveBindingAssignments,
     createSceneMod,
     driveControlsHint,
     driveGamepadInputs,
@@ -49,7 +49,7 @@ export const FlatPlaneGame = defineDrivingElement()({
         return {
             engine: new AnthaEngine<FlatPlaneState>({
                 initState: {
-                    bindingAssignments: createPlayerOneBindings({
+                    bindingAssignments: createDriveBindingAssignments({
                         gamepadInputs: driveGamepadInputs,
                         keyboardKeys: driveKeyboardKeys,
                     }),

@@ -1,7 +1,6 @@
 import {defineAnthaMod} from '@antha/engine';
 import {actOnBinding} from '@antha/input';
-import {LocalPlayerPosition} from '@antha/util';
-import {readCarControls} from '@evir/driving-common/src/drive-binding.js';
+import {playerOnePosition, readCarControls} from '@evir/driving-common/src/drive-binding.js';
 import {getPhysicsStepSeconds} from '@evir/driving-common/src/physics-step.js';
 import {CityBinding} from './city-binding.js';
 import {citySpawn} from './city-layout.js';
@@ -26,7 +25,7 @@ export function createDriveMod() {
 
             const world = createCityVehicleWorld(state.entityStore.physicsWorld);
 
-            const activeBindings = state.activeBindings?.[LocalPlayerPosition.One];
+            const activeBindings = state.activeBindings?.[playerOnePosition];
 
             function isPressed(binding: CityBinding) {
                 return actOnBinding({

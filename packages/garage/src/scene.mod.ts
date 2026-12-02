@@ -1,6 +1,5 @@
 import {defineAnthaMod} from '@antha/engine';
 import {actOnBinding, getDirectionalInputVector} from '@antha/input';
-import {LocalPlayerPosition} from '@antha/util';
 import {
     ensureErrorAndPrependMessage,
     getEnumValues,
@@ -8,7 +7,7 @@ import {
 } from '@augment-vir/common';
 import {createCameraOrbit, updateCameraOrbit} from '@evir/driving-common/src/camera-orbit.js';
 import {followCar, type ChaseCamera} from '@evir/driving-common/src/chase-camera.js';
-import {DriveBinding} from '@evir/driving-common/src/drive-binding.js';
+import {DriveBinding, playerOnePosition} from '@evir/driving-common/src/drive-binding.js';
 import {
     AmbientLight,
     Camera3D,
@@ -711,12 +710,11 @@ export function createGarageSceneMod() {
                 },
             ).seconds;
 
+            const activeBindings = state.activeBindings?.[playerOnePosition];
+
             if (
                 actOnBinding({
-                    activeBinding:
-                        state.activeBindings?.[LocalPlayerPosition.One]?.[
-                            GarageBinding.CycleCamera
-                        ],
+                    activeBinding: activeBindings?.[GarageBinding.CycleCamera],
                 })
             ) {
                 runtime.scene.cameraView =
@@ -728,7 +726,7 @@ export function createGarageSceneMod() {
             updateCameraOrbit({
                 dtSeconds,
                 lookStick: getDirectionalInputVector({
-                    activeBindings: state.activeBindings?.[LocalPlayerPosition.One],
+                    activeBindings,
                     bindingNames: {
                         down: DriveBinding.LookDown,
                         left: DriveBinding.LookLeft,

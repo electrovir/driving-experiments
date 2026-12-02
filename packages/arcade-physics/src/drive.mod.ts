@@ -1,8 +1,12 @@
 import {defineAnthaMod} from '@antha/engine';
 import {actOnBinding} from '@antha/input';
-import {LocalPlayerPosition} from '@antha/util';
 import {getEnumValues} from '@augment-vir/common';
-import {createRoadSurface, getPhysicsStepSeconds, readCarControls} from '@evir/driving-common';
+import {
+    createRoadSurface,
+    getPhysicsStepSeconds,
+    playerOnePosition,
+    readCarControls,
+} from '@evir/driving-common';
 import {type ArcadePhysicsState} from './arcade-physics-state.js';
 import {cityLayout} from './city-layout.js';
 import {ShiftDirection, shiftGear, toggleAutomatic, type DrivetrainState} from './drivetrain.js';
@@ -46,7 +50,7 @@ export function createDriveMod() {
                 return;
             }
 
-            const activeBindings = state.activeBindings?.[LocalPlayerPosition.One];
+            const activeBindings = state.activeBindings?.[playerOnePosition];
             const car = actOnBinding({
                 activeBinding: activeBindings?.[RecoverBinding.Recover],
             })

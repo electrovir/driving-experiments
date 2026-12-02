@@ -9,11 +9,10 @@ import {
     type View3DOptions,
 } from '@antha/graphics-3d';
 import {actOnBinding, getDirectionalInputVector} from '@antha/input';
-import {LocalPlayerPosition} from '@antha/util';
 import {getEnumValues, getObjectTypedEntries} from '@augment-vir/common';
 import {createCameraOrbit, updateCameraOrbit} from '@evir/driving-common/src/camera-orbit.js';
 import {followCar, type ChaseCamera} from '@evir/driving-common/src/chase-camera.js';
-import {DriveBinding} from '@evir/driving-common/src/drive-binding.js';
+import {DriveBinding, playerOnePosition} from '@evir/driving-common/src/drive-binding.js';
 import {getPhysicsStepSeconds} from '@evir/driving-common/src/physics-step.js';
 import {convertDuration, type AnyDuration} from 'date-vir';
 import {arenaHalfWidth, isUnderGarageRoof} from './arena-layout.js';
@@ -629,12 +628,11 @@ export function createGarageSceneMod() {
                 },
             ).seconds;
 
+            const activeBindings = state.activeBindings?.[playerOnePosition];
+
             if (
                 actOnBinding({
-                    activeBinding:
-                        state.activeBindings?.[LocalPlayerPosition.One]?.[
-                            GarageBinding.CycleCamera
-                        ],
+                    activeBinding: activeBindings?.[GarageBinding.CycleCamera],
                 })
             ) {
                 runtime.scene.cameraView =
@@ -646,7 +644,7 @@ export function createGarageSceneMod() {
             updateCameraOrbit({
                 dtSeconds,
                 lookStick: getDirectionalInputVector({
-                    activeBindings: state.activeBindings?.[LocalPlayerPosition.One],
+                    activeBindings,
                     bindingNames: {
                         down: DriveBinding.LookDown,
                         left: DriveBinding.LookLeft,

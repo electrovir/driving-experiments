@@ -4,7 +4,7 @@ import {createAnthaGraphics2dMod} from '@antha/graphics-2d';
 import {createAnthaGraphics3dMod} from '@antha/graphics-3d';
 import {createAnthaInputBindingsMod, createAnthaReadRawInputMod} from '@antha/input';
 import {
-    createPlayerOneBindings,
+    createDriveBindingAssignments,
     driveGamepadInputs,
     driveKeyboardKeys,
     type DriveBinding,
@@ -82,7 +82,7 @@ export const AnthaEntitiesGame = defineDrivingElement()({
         return {
             engine: new AnthaEngine<GarageState>({
                 initState: {
-                    bindingAssignments: createPlayerOneBindings({
+                    bindingAssignments: createDriveBindingAssignments({
                         gamepadInputs: {
                             ...driveGamepadInputs,
                             ...garageGamepadInputs,

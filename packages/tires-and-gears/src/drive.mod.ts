@@ -1,10 +1,10 @@
 import {defineAnthaMod} from '@antha/engine';
 import {actOnBinding} from '@antha/input';
-import {LocalPlayerPosition} from '@antha/util';
 import {getEnumValues} from '@augment-vir/common';
 import {
     getKeyboardSteerBinding,
     getPhysicsStepSeconds,
+    playerOnePosition,
     readCarControls,
 } from '@evir/driving-common';
 import {ShiftDirection, shiftGear, toggleAutomatic, type DrivetrainState} from './drivetrain.js';
@@ -46,7 +46,7 @@ export function createDriveMod() {
                 return;
             }
 
-            const activeBindings = state.activeBindings?.[LocalPlayerPosition.One];
+            const activeBindings = state.activeBindings?.[playerOnePosition];
             const car = state.car;
 
             const controls = readCarControls(activeBindings);

@@ -1,6 +1,5 @@
 import {defineAnthaMod} from '@antha/engine';
 import {getDirectionalInputVector, type PlayersActiveBindings} from '@antha/input';
-import {LocalPlayerPosition} from '@antha/util';
 import {
     createArray,
     ensureErrorAndPrependMessage,
@@ -26,7 +25,7 @@ import {Application} from 'pixi.js';
 import {createCameraOrbit, updateCameraOrbit} from './camera-orbit.js';
 import {carBoxes, WheelPosition, wheelRadius, type CarBodyLean, type CarPose} from './car-pose.js';
 import {followCar, type ChaseCamera} from './chase-camera.js';
-import {DriveBinding} from './drive-binding.js';
+import {DriveBinding, playerOnePosition} from './drive-binding.js';
 import {boundaryHalfWidth, type RoadNetwork} from './road-network.js';
 import {type TrackLayout} from './track-layout.js';
 import {createRoadNetworkMesh, createTrackMesh} from './track-mesh.js';
@@ -520,7 +519,7 @@ export function createSceneMod(options: Readonly<SceneOptions> = {}) {
             updateCameraOrbit({
                 dtSeconds,
                 lookStick: getDirectionalInputVector({
-                    activeBindings: state.activeBindings?.[LocalPlayerPosition.One],
+                    activeBindings: state.activeBindings?.[playerOnePosition],
                     bindingNames: {
                         down: DriveBinding.LookDown,
                         left: DriveBinding.LookLeft,

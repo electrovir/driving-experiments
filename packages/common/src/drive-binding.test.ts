@@ -1,7 +1,12 @@
-import {type RawInput} from '@antha/input';
+import {InputDeviceType, InputDirection, type RawInput} from '@antha/input';
 import {assert} from '@augment-vir/assert';
 import {describe, it} from '@augment-vir/test';
-import {DriveBinding, keyboardDeviceKey, readCarControls} from './drive-binding.js';
+import {
+    createDriveBindingAssignments,
+    DriveBinding,
+    keyboardDeviceKey,
+    readCarControls,
+} from './drive-binding.js';
 
 function createActiveBinding({
     holdMilliseconds = 0,
@@ -126,17 +131,82 @@ describe(readCarControls.name, () => {
         assert.deepEquals(
             [
                 readQuickSteer([
-                    '0',
+                    0,
                 ]),
                 readQuickSteer([
                     keyboardDeviceKey,
-                    '0',
+                    0,
                 ]),
             ],
             [
                 -1,
                 -1,
             ],
+        );
+    });
+});
+
+describe(createDriveBindingAssignments.name, () => {
+    it('turns each key into a button input and keeps gamepad inputs as given', () => {
+        assert.deepEquals(
+            createDriveBindingAssignments({
+                gamepadInputs: {
+                    honk: [
+                        {
+                            direction: InputDirection.Negative,
+                            inputName: 'axis-1',
+                        },
+                    ],
+                },
+                keyboardKeys: {
+                    honk: [
+                        'h',
+                        'Enter',
+                    ],
+                },
+            }),
+            {
+                [InputDeviceType.Gamepad]: {
+                    honk: [
+                        {
+                            direction: InputDirection.Negative,
+                            inputName: 'axis-1',
+                        },
+                    ],
+                },
+                [InputDeviceType.Keyboard]: {
+                    honk: [
+                        {
+                            direction: InputDirection.Positive,
+                            inputName: 'button-h',
+                        },
+                        {
+                            direction: InputDirection.Positive,
+                            inputName: 'button-Enter',
+                        },
+                    ],
+                },
+            },
+        );
+    });
+    it('gives no assignments for a binding with no inputs', () => {
+        assert.deepEquals(
+            createDriveBindingAssignments({
+                gamepadInputs: {
+                    honk: [],
+                },
+                keyboardKeys: {
+                    honk: [],
+                },
+            }),
+            {
+                [InputDeviceType.Gamepad]: {
+                    honk: [],
+                },
+                [InputDeviceType.Keyboard]: {
+                    honk: [],
+                },
+            },
         );
     });
 });

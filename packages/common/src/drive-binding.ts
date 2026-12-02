@@ -1,20 +1,25 @@
 import {KnownInput} from '@antha/gamepad-type';
 import {
-    defaultPlayerGamepads,
     getAxisValue,
     getDirectionalInput,
+    InputDeviceType,
     InputDirection,
     type ActiveBindings,
     type BindingAssignment,
-    type PlayersBindingAssignments,
+    type DeviceTypeBindingAssignments,
 } from '@antha/input';
-import {LocalPlayerPosition} from '@antha/util';
 import {clamp, mapObjectValues} from '@augment-vir/common';
 import {type AnyDuration} from 'date-vir';
 import {type CarControls} from './car-controls.js';
 
 /** The `deviceKey` Antha gives keyboard inputs. */
 export const keyboardDeviceKey = 'keyboard' as const;
+
+/**
+ * The player position every device controls while the input bindings mod's `devicePlayerMap` is
+ * unset.
+ */
+export const playerOnePosition = 1;
 
 export enum DriveBinding {
     Throttle = 'throttle',
@@ -134,35 +139,27 @@ export const driveGamepadInputs: GamepadInputs<DriveBinding> = {
 export const driveControlsHint =
     'WASD / arrows / gamepad · Space / Shift / gamepad A: handbrake · drag / right stick: camera';
 
-/** Assigns every binding's keyboard keys and gamepad inputs to player one and the first gamepad. */
-export function createPlayerOneBindings<Binding extends string>({
+/**
+ * Assigns every binding's keyboard keys and gamepad inputs to every player. Which keyboard or
+ * gamepad each player reads comes from the input bindings mod's `devicePlayerMap`.
+ */
+export function createDriveBindingAssignments<Binding extends string>({
     gamepadInputs,
     keyboardKeys,
 }: Readonly<{
     keyboardKeys: KeyboardKeys<Binding>;
     gamepadInputs: GamepadInputs<Binding>;
-}>): PlayersBindingAssignments<Binding> {
+}>): DeviceTypeBindingAssignments<Binding> {
     return {
-        [LocalPlayerPosition.One]: mapObjectValues(
-            keyboardKeys,
-            (binding, keys): BindingAssignment[] => {
-                return [
-                    ...gamepadInputs[binding].map((input) => {
-                        return {
-                            ...input,
-                            deviceKey: defaultPlayerGamepads[LocalPlayerPosition.One],
-                        };
-                    }),
-                    ...keys.map((key) => {
-                        return {
-                            deviceKey: keyboardDeviceKey,
-                            direction: InputDirection.Positive,
-                            inputName: `button-${key}`,
-                        };
-                    }),
-                ];
-            },
-        ),
+        [InputDeviceType.Gamepad]: mapObjectValues(gamepadInputs, (binding, inputs) => [...inputs]),
+        [InputDeviceType.Keyboard]: mapObjectValues(keyboardKeys, (binding, keys) => {
+            return keys.map((key) => {
+                return {
+                    direction: InputDirection.Positive,
+                    inputName: `button-${key}`,
+                };
+            });
+        }),
     };
 }
 
@@ -201,7 +198,7 @@ const keyboardSteerRamp = {
 } as const satisfies AnyDuration;
 
 /**
- * Reads player one's driving controls, clamped to {@link CarControls}' ranges. Steering from keys
+ * Reads a player's driving controls, clamped to {@link CarControls}' ranges. Steering from keys
  * alone eases in over a short hold, since a key jumps straight to full steering.
  */
 export function readCarControls(
