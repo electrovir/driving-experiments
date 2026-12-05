@@ -1,0 +1,1 @@
+import{B as e,ot as t}from"./Geometry-Ijjs_Jk2.js";var n=class extends e{constructor(e){super(e),this.uploadMethodId=`image`,this.autoGarbageCollect=!0}static test(e){return globalThis.HTMLImageElement&&e instanceof HTMLImageElement||typeof ImageBitmap<`u`&&e instanceof ImageBitmap||globalThis.VideoFrame&&e instanceof VideoFrame}};n.extension=t.TextureSource;export{n as t};
