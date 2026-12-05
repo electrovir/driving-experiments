@@ -24,8 +24,8 @@
         "@antha/graphics-3d": "^0.34.0",
         "@antha/input": "^0.34.0",
         "@antha/util": "^0.34.0",
-        "@augment-vir/assert": "^32.7.2",
-        "@augment-vir/common": "^32.7.2",
+        "@augment-vir/assert": "^32.8.0",
+        "@augment-vir/common": "^32.8.0",
         "@electrovir/color": "^2.0.0",
         "@evir/driving-common": "*",
         "@evir/driving-core": "*",
@@ -38,7 +38,7 @@
         "vira": "^33.20.0"
     },
     "devDependencies": {
-        "@augment-vir/test": "^32.7.2",
+        "@augment-vir/test": "^32.8.0",
         "@web/dev-server-esbuild": "^2.0.1",
         "@web/test-runner": "^1.0.1",
         "@web/test-runner-playwright": "^1.0.2",
